@@ -713,10 +713,14 @@
             <p class="text-xs text-brand-amber font-bold uppercase tracking-wider">3. Pedido de Chapas</p>
             <h2 class="text-xl font-extrabold text-slate-800">Chapas e Plano de Corte</h2>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
             <div class="bg-brand-dark text-white px-4 py-2 rounded-xl text-xs font-bold">
               Total: <span class="text-amber-400 text-base ml-1">${totalChapas}</span> chapas
             </div>
+            <button onclick="sendChapasWhatsApp()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+              <span>WhatsApp (Bloco de Notas)</span>
+            </button>
             <button onclick="addItem('chapas', { material:'', espessura:'15mm', qtd:1, dataPedido:'', previsao:'', status:'A Pedir', planoCorte:'Não' })"
               class="bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
               + Adicionar Chapa
@@ -1278,6 +1282,45 @@
         showToast('Arquivo removido');
         renderContent();
       });
+    }
+
+    function buildChapasNotepadMessage(p) {
+      const totalChapas = p.chapas.reduce((acc, item) => acc + (parseInt(item.qtd) || 0), 0);
+      const linhas = [
+        'PEDIDO DE CHAPAS — MARCENARIAPRO',
+        '----------------------------------------',
+        `Cliente: ${p.cliente || '-'}`,
+        `Ambiente: ${p.ambiente || '-'}`,
+        `Marceneiro: ${p.marceneiro || '-'}`,
+        `Previsão de Entrega: ${p.previsaoEntrega || '-'}`,
+        '',
+        'ITENS:'
+      ];
+
+      if (!p.chapas || p.chapas.length === 0) {
+        linhas.push('- Nenhuma chapa cadastrada.');
+      } else {
+        p.chapas.forEach((c, i) => {
+          linhas.push(
+            `${i + 1}. ${c.material || 'Sem descrição'} | ${c.espessura || '-'} | Qtd: ${c.qtd || 0} | Status: ${c.status || '-'} | Plano: ${c.planoCorte || '-'} | Pedido: ${c.dataPedido || '-'} | Prev: ${c.previsao || '-'}`
+          );
+        });
+      }
+
+      linhas.push('----------------------------------------');
+      linhas.push(`Total de chapas: ${totalChapas}`);
+      return linhas.join('\n');
+    }
+
+    function sendChapasWhatsApp() {
+      const p = getProject();
+      const texto = buildChapasNotepadMessage(p);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).catch(() => {});
+      }
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Pedido pronto no WhatsApp (e copiado) ✓');
     }
 
     // =========================================================================
